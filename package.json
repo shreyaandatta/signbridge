@@ -1,0 +1,21 @@
+{
+  "name": "signbridge",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A real-time, on-device sign-language communication aid — signs to text, speech to captions.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "eval": "node scripts/eval.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.14"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}
