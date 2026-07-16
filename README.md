@@ -4,6 +4,8 @@
 camera and turns them into on-screen text, and turns a hearing person's speech into captions
 back — a two-way bridge for a quick conversation, with no interpreter and no special hardware.
 
+**🔗 Live demo: [signbridgebysd.vercel.app](https://signbridgebysd.vercel.app/)** — open in Chrome/Edge or Safari and allow the camera to start signing.
+
 Built with the **Morflax "porcelain gallery"** visual system: a monochrome porcelain canvas
 under a near-black nav, with a single cobalt spark rationed to one action per view — a calm,
 legible, trustworthy look for an accessibility tool.
