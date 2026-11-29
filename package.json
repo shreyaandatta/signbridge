@@ -9,7 +9,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "eval": "node scripts/eval.mjs"
+    "eval": "node scripts/eval.mjs",
+    "synth": "node scripts/synth.mjs",
+    "split": "node scripts/split.mjs",
+    "eval:ablate": "node scripts/eval.mjs --ablate"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.14"

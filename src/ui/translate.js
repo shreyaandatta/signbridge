@@ -4,6 +4,7 @@ import { createHolistic, readHolistic, HAND_CONNECTIONS, POSE_CONNECTIONS } from
 import { Assembler } from '../text/assembler.js';
 import { cleanupSentence } from '../text/cleanup.js';
 import { SpeechEngine, isSpeechSupported, isCloudSpeech } from '../speech/engine.js';
+import { speak, speakSupported, stopSpeaking } from '../speech/speak.js';
 import { thresholdFor } from '../lib/settings.js';
 
 const STATE_LABEL = {
@@ -45,13 +46,16 @@ export async function renderTranslate(app, view) {
 
   const backspaceBtn = el('button', { class: 'btn btn--quiet', onclick: () => assembler.backspace(), title: 'Delete last letter' }, '⌫ Letter');
   const spaceBtn = el('button', { class: 'btn btn--quiet', onclick: () => assembler.wordBreak() }, 'Space');
+  const speakBtn = speakSupported()
+    ? el('button', { class: 'btn btn--quiet', onclick: speakSentence, title: 'Read the assembled text aloud' }, '🔊 Speak')
+    : null;
   const commitBtn = el('button', { class: 'btn btn--primary', onclick: commitSentence }, 'Send to transcript');
 
   const captionMeta = el('div', { class: 'caption-meta' },
     app.settings.showConfidence ? confWrap : null,
     holdTrack,
     el('div', { style: 'flex:1' }),
-    backspaceBtn, spaceBtn, commitBtn,
+    backspaceBtn, spaceBtn, speakBtn, commitBtn,
   );
 
   const captionBar = el('div', { class: 'card card--frost caption-bar' },
@@ -79,7 +83,7 @@ export async function renderTranslate(app, view) {
 
   const phraseHint = app.settings.phraseGestures
     ? el('p', { class: 'speech-note', style: 'text-align:center' },
-        'Fingerspell letters, or sign a phrase gesture: YES · NO · WHY · WHO · WHAT. Keep your head and shoulders in frame for phrases.')
+        'Fingerspell letters — J and Z are drawn with their real motion (hook the pinky, zigzag the index) — or sign a phrase gesture: YES · NO · WHY · WHO · WHAT. Keep your head and shoulders in frame for phrases.')
     : null;
 
   view.className = 'screen';
@@ -101,6 +105,7 @@ export async function renderTranslate(app, view) {
     sentenceEl.textContent = currentSentence || ' ';
     const state = recognizer.gate.status.state;
     commitBtn.disabled = !currentSentence.trim();
+    if (speakBtn) speakBtn.disabled = !currentSentence.trim();
   });
   sentenceEl.textContent = ' ';
   heroWord.append(heroCandidate);
@@ -119,9 +124,18 @@ export async function renderTranslate(app, view) {
   function commitSentence() {
     const raw = assembler.currentSentence.trim();
     if (!raw) return;
-    app.transcript.add('sign', cleanupSentence(raw, { enabled: app.settings.grammarCleanup }));
+    const cleaned = cleanupSentence(raw, { enabled: app.settings.grammarCleanup });
+    app.transcript.add('sign', cleaned);
+    if (app.settings.autoSpeak) speak(cleaned);
     assembler.reset();
     liveRegion.textContent = 'Sent to transcript.';
+  }
+
+  // Speak without committing — for a quick spoken exchange mid-sentence.
+  function speakSentence() {
+    const raw = assembler.currentSentence.trim();
+    if (!raw) return;
+    speak(cleanupSentence(raw, { enabled: app.settings.grammarCleanup }));
   }
 
   // ---- Speech side ----
@@ -336,6 +350,7 @@ export async function renderTranslate(app, view) {
     recognizer.removeEventListener('wordbreak', onWordBreak);
     recognizer.removeEventListener('sentencebreak', onSentenceBreak);
     speech?.stop();
+    stopSpeaking();
     cam?.stop();
     try { landmarker?.close(); } catch { /* already gone */ }
     hud?.remove();

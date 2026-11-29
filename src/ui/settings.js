@@ -56,9 +56,10 @@ export function renderSettings(app, view) {
         { min: 0, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%` }),
       sliderRow('Hold time', 'How long to hold a sign before it’s accepted.', 'holdMs',
         { min: 250, max: 1200, step: 50, format: (v) => `${v} ms` }),
-      toggleRow('Phrase gestures (full-body)', 'Recognize dynamic phrases (YES/NO/WHY/WHO/WHAT) using head-and-shoulders tracking. Heavier — turn off for max frame rate or if letters are enough.', 'phraseGestures'),
+      toggleRow('Phrase gestures (full-body)', 'Recognize dynamic phrases (YES/NO/WHY/WHO/WHAT) and the motion letters J/Z using head-and-shoulders tracking. Heavier — turn off for max frame rate or if still letters are enough.', 'phraseGestures'),
       toggleRow('Grammar cleanup', 'Capitalize and punctuate assembled sentences (rules only, on-device).', 'grammarCleanup'),
       toggleRow('Show confidence', 'Display how sure the recognizer is for each sign.', 'showConfidence'),
+      toggleRow('Auto-speak sent text', 'Read each sentence aloud when you send it to the transcript, using your device’s speech voices. The Speak button works regardless.', 'autoSpeak'),
     ),
 
     el('h2', { style: 'font-size:var(--text-heading-sm);margin:32px 0 12px' }, 'Accessibility'),

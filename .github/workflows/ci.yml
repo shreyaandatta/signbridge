@@ -16,4 +16,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+      # The synthetic dataset is generated rather than committed, so CI exercises the real
+      # split -> train -> eval path end to end on every push. These numbers describe the
+      # generator, not ASL; the check is that the pipeline runs and stays honest.
+      - name: pipeline smoke (synthetic)
+        run: |
+          npm run synth
+          npm run split -- fixtures/eval/synthetic.json
+          npm run eval -- fixtures/eval/synthetic.json
+          npm run eval:ablate -- fixtures/eval/synthetic.json --model=logreg
+
       - run: npm run build

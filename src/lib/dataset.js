@@ -32,10 +32,18 @@ function round(n) {
 /**
  * @param {string} label true sign
  * @param {{landmarks, worldLandmarks?, handedness?}} frame raw MediaPipe frame
+ * @param {{group?: string, take?: string}} [meta] who produced it, and which take it belongs to
+ *
+ * `group` is not optional in practice. It names the signer (or the session), and the eval
+ * harness splits along it so that one person's frames cannot land in both train and test —
+ * see src/lib/split.js. A dataset captured without it cannot be honestly evaluated, only
+ * backfilled with a single group name, which is not enough to split.
  */
-export function makeSample(label, { landmarks, worldLandmarks, handedness }) {
+export function makeSample(label, { landmarks, worldLandmarks, handedness }, meta = {}) {
   return {
     label,
+    group: meta.group ?? null,
+    take: meta.take ?? null,
     landmarks: packLandmarks(landmarks),
     worldLandmarks: worldLandmarks ? packLandmarks(worldLandmarks) : null,
     handedness: handedness ?? null,

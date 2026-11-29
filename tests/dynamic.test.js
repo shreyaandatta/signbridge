@@ -11,6 +11,7 @@ const fist = { thumb: 0.3, index: 0.1, middle: 0.1, ring: 0.1, pinky: 0.1 };
 const openHand = { thumb: 0.9, index: 0.9, middle: 0.9, ring: 0.9, pinky: 0.9 };
 const indexOnly = { thumb: 0.3, index: 0.9, middle: 0.1, ring: 0.1, pinky: 0.1 };
 const yHand = { thumb: 0.9, index: 0.1, middle: 0.1, ring: 0.1, pinky: 0.9 };
+const iHand = { thumb: 0.3, index: 0.1, middle: 0.1, ring: 0.1, pinky: 0.9 }; // pinky out, thumb tucked
 
 function snap(t, ext, pos, region) {
   const openness = (ext.index + ext.middle + ext.ring + ext.pinky) / 4;
@@ -69,7 +70,42 @@ function whatFrames() {
   return out;
 }
 
-const CASES = { YES: yesFrames, NO: noFrames, WHY: whyFrames, WHO: whoFrames, WHAT: whatFrames };
+// J: I-hand descends in signing space, then hooks left and back up a little.
+function jFrames() {
+  const out = [];
+  for (let i = 0; i < 16; i++) {
+    const p = i / 15;
+    out.push(snap(i * FPS_MS, iHand, { x: 0.05, y: 0.42 - 0.34 * p }, 'neutral'));
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 9) * (Math.PI / 2);
+    out.push(snap((16 + i) * FPS_MS, iHand,
+      { x: 0.05 - 0.14 * Math.sin(a), y: 0.08 + 0.09 * (1 - Math.cos(a)) }, 'neutral'));
+  }
+  return out;
+}
+
+// Z: index finger draws the zigzag — across, back-and-down, across again.
+function zFrames() {
+  const out = [];
+  const stroke = (t0, from, to, n) => {
+    for (let i = 0; i < n; i++) {
+      const p = i / (n - 1);
+      out.push(snap(t0 + i * FPS_MS, indexOnly,
+        { x: from.x + (to.x - from.x) * p, y: from.y + (to.y - from.y) * p }, 'neutral'));
+    }
+    return t0 + n * FPS_MS;
+  };
+  let t = stroke(0, { x: -0.15, y: 0.35 }, { x: 0.15, y: 0.35 }, 9);
+  t = stroke(t, { x: 0.15, y: 0.35 }, { x: -0.15, y: 0.18 }, 9);
+  stroke(t, { x: -0.15, y: 0.18 }, { x: 0.15, y: 0.16 }, 9);
+  return out;
+}
+
+const CASES = {
+  YES: yesFrames, NO: noFrames, WHY: whyFrames, WHO: whoFrames, WHAT: whatFrames,
+  J: jFrames, Z: zFrames,
+};
 
 describe('phrase detectors', () => {
   for (const [label, gen] of Object.entries(CASES)) {
@@ -88,6 +124,32 @@ describe('phrase detectors', () => {
     let emitted = null;
     for (const s of still) { const r = rec.push(s, s.t); if (r.emit) emitted = r.emit; }
     expect(emitted).toBeNull();
+  });
+});
+
+describe('motion letters (J/Z) end-to-end', () => {
+  for (const letter of ['J', 'Z']) {
+    it(`${letter} emits through the recognizer gate as a single-letter token`, () => {
+      const rec = new DynamicRecognizer();
+      let emitted = null;
+      for (const s of CASES[letter]()) {
+        const r = rec.push(s, s.t);
+        if (r.emit) emitted = r.emit;
+      }
+      expect(emitted).toBe(letter);
+    });
+  }
+
+  it('J does not fire on the WHY trajectory (forehead start is a veto)', () => {
+    const a = analyze(whyFrames());
+    const scores = Object.fromEntries(scorePhrases(a));
+    expect(scores.WHY).toBeGreaterThan(scores.J);
+  });
+
+  it('Z does not fire on the WHO trajectory (face region, circular)', () => {
+    const a = analyze(whoFrames());
+    const scores = Object.fromEntries(scorePhrases(a));
+    expect(scores.WHO).toBeGreaterThan(scores.Z);
   });
 });
 

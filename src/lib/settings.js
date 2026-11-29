@@ -11,6 +11,7 @@ export const DEFAULTS = {
   showConfidence: true,
   grammarCleanup: true,
   phraseGestures: true,   // full-body dynamic phrase recognition (Holistic; heavier)
+  autoSpeak: false,       // speak each sentence aloud when it's sent to the transcript
 };
 
 const listeners = new Set();
