@@ -11,9 +11,15 @@
  * model. YES/NO/WHAT are pure hand-motion and most reliable; WHY/WHO depend on face-relative
  * position and need the whole upper body in frame and good lighting. Expect misses; the HUD
  * (?hud=1) shows the live phrase scores so shapes can be tuned against real data.
+ *
+ * The same engine also completes the fingerspelling alphabet: J and Z are ASL's two *motion*
+ * letters (J traces a hook from the I-hand; Z draws a zigzag with the index), so they live
+ * here as trajectory detectors rather than in the still-frame classifier. They emit as
+ * single-letter tokens, which the assembler merges into the current word like any letter.
  */
 
 export const PHRASE_SET = ['YES', 'NO', 'WHY', 'WHO', 'WHAT'];
+export const DYNAMIC_LETTERS = ['J', 'Z'];
 
 // --- fuzzy helpers (shared style with the static classifier) ---
 function band(v, lo, hi, soft) {
@@ -88,7 +94,8 @@ export function analyze(frames) {
 
 const DETECTORS = {
   YES: (a) => geo([
-    [3, band(a.meanOpen, 0, 0.35, 0.22)],                 // fist
+    [3, band(a.meanOpen, 0, 0.35, 0.22)],                 // fist…
+    [2, band(a.avg('pinky'), 0, 0.35, 0.2)],              // …with the pinky truly in (not a J-hand)
     [3, oscScore(a.vOsc, 1)],                              // nodding up/down
     [2, band(a.pathLen, 0.12, 1.4, 0.35)],
     [2, regionFrac(a.regions, ['neutral', 'face'])],
@@ -115,6 +122,29 @@ const DETECTORS = {
     [3, band(a.meanOpen, 0.55, 1, 0.22)],                 // open hand
     [3, oscScore(a.hOsc, 1)],                             // side-to-side shake
     [2, band(a.net, 0, 0.55, 0.3)],
+    [2, regionFrac(a.regions, ['neutral'])],
+  ]),
+  // J: the I-hand (pinky out, everything else in) hooks downward. Distinguished from
+  // WHY by where it happens (signing space, never starting at the forehead) and from a
+  // Y-hand by the tucked thumb.
+  J: (a) => geo([
+    [3, band(a.avg('pinky'), 0.55, 1, 0.28)],             // pinky out the whole time
+    [3, band(a.avg('index'), 0, 0.4, 0.22) * band(a.avg('middle'), 0, 0.4, 0.22)
+      * band(a.avg('ring'), 0, 0.45, 0.25)],              // other fingers in
+    [1, band(a.avg('thumb'), 0, 0.55, 0.3)],              // thumb tucked (I-hand, not Y)
+    [3, a.startRegion === 'forehead' ? 0 : 1],            // WHY starts at the head; J never does
+    [3, band(a.dropped, 0.12, 1.2, 0.2)],                 // traces downward…
+    [2, band(a.loopiness, 1.4, 8, 2)],                    // …and hooks back (curved, not straight)
+    [2, regionFrac(a.regions, ['neutral', 'face'])],
+  ]),
+  // Z: the index finger draws the zigzag — two horizontal reversals with a net drop.
+  // WHO shares the handshape but lives at the face and circles instead of zigzagging.
+  Z: (a) => geo([
+    [3, band(a.avg('index'), 0.55, 1, 0.28)],             // index out
+    [3, band(a.avg('middle'), 0, 0.45, 0.22) * band(a.avg('ring'), 0, 0.4, 0.22)
+      * band(a.avg('pinky'), 0, 0.4, 0.22)],              // others in
+    [3, oscScore(a.hOsc, 2)],                             // ≥2 horizontal reversals (the zigzag)
+    [2, band(a.dropped, 0.08, 1.0, 0.2)],                 // net downward across the strokes
     [2, regionFrac(a.regions, ['neutral'])],
   ]),
 };

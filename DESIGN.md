@@ -571,10 +571,15 @@ harness with confusion matrices, 11 test files, and a full a11y pass (~3,000 lin
       features (TF.js or export to ONNX), trained on your captured dataset; A/B it
       against the geometric classifier with the same eval harness and publish both
       scores. This is the highest-value interview story available in this portfolio.
-- [ ] **J and Z via the dynamic engine** — trajectory templates over the temporal
-      window, completing the alphabet.
-- [ ] **Speak button / auto-speak** for assembled text (SpeechSynthesis API) — closes
-      the communication loop.
+- [x] **J and Z via the dynamic engine** — trajectory templates over the temporal
+      window, completing the alphabet. *(Done — J = I-hand hook with a forehead-start
+      veto against WHY; Z = index zigzag (≥2 horizontal reversals + net drop); emit as
+      single-letter tokens the assembler merges like any letter. Covered by synthetic
+      trajectory + cross-confusion tests.)*
+- [x] **Speak button / auto-speak** for assembled text (SpeechSynthesis API) — closes
+      the communication loop. *(Done — ghost Speak button on the caption bar, off-by-
+      default auto-speak on sentence commit in Settings, speech cancelled on screen
+      exit.)*
 - [ ] **ISL fingerspelling pack** as the pluggable second language the spec promised —
       strong SIH/India relevance.
 

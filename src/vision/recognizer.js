@@ -56,7 +56,10 @@ export class Recognizer extends EventTarget {
     if (this.phrasesEnabled) {
       dyn = this.dynamic.push(buildSnapshot(hand, pose, t), t);
       if (dyn.emit) {
-        this.dispatchEvent(new CustomEvent('token', { detail: { label: dyn.emit, source: 'phrase' } }));
+        // Single-letter emits are the motion letters (J/Z) completing the
+        // alphabet; multi-letter emits are whole phrases.
+        const source = dyn.emit.length === 1 ? 'dynamic-letter' : 'phrase';
+        this.dispatchEvent(new CustomEvent('token', { detail: { label: dyn.emit, source } }));
         this.lastPhrase = dyn.emit;
       }
     }
